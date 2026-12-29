@@ -3,8 +3,8 @@
 ## Purpose
 
 The OpenSpec pane's and project view's look and interactions, using the page's own idioms: one change header with an
-actions menu, answers and confirmations as notices scoped to the change, a dismissible Apply / Sync chip row above the
-composer, a scannable change list, real tabs, and proper empty and denied states.
+actions menu (Apply, Sync specs, Validate, Archive…), answers and confirmations as notices scoped to the change, a
+scannable change list, real tabs, and proper empty and denied states.
 
 ## ADDED Requirements
 
