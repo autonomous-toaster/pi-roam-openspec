@@ -1,0 +1,23 @@
+/* The OpenSpec view's and pane's styles: the Markdown container, a task row, the small tasks meter. */
+
+.markdown {
+	padding: 0 var(--elanor-space-small, 8px) var(--elanor-space-small, 8px);
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+.task {
+	display: flex;
+	align-items: center;
+	gap: var(--elanor-space-small, 8px);
+}
+
+.meterTrack {
+	display: inline-block;
+	width: 48px;
+	height: 4px;
+	border-radius: 2px;
+	overflow: hidden;
+	background: var(--elanor-color-border-subtle, #d0d0d0);
+	vertical-align: middle;
+}

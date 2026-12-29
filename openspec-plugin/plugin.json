@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "toaster.openspec",
+	"version": "0.1.0",
+	"title": "OpenSpec",
+	"description": "Browse a coding project's OpenSpec tree — its changes, proposals, designs, specs and tasks — from its folder, and tick tasks off.",
+	"requires": ["pi.coding", "pi.sessions"]
+}
