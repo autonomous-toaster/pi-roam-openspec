@@ -34,6 +34,24 @@ export async function makeNoChanges(): Promise<string> {
 	return at;
 }
 
+/** Makes a folder with an openspec tree and one change `work` whose `tasks.md` has seven tasks of which three are
+ *  ticked (3/7), plus a change `no-tasks` with a proposal and no `tasks.md`; answers the folder's path. */
+export async function makeProgress(): Promise<string> {
+	const at = await mkdtemp(join(tmpdir(), "openspec-view-progress-"));
+	const change = (name: string) => join(at, "openspec", "changes", name);
+	await mkdir(change("work"), { recursive: true });
+	await mkdir(change("no-tasks"), { recursive: true });
+	await writeFile(join(change("work"), ".openspec.yaml"), "created: 2026-02-01T10:00:00Z\n");
+	await writeFile(join(change("work"), "proposal.md"), "# Proposal\n\nWork.\n");
+	await writeFile(
+		join(change("work"), "tasks.md"),
+		"## 1. Work\n\n- [x] one\n- [x] two\n- [x] three\n- [ ] four\n- [ ] five\n- [ ] six\n- [ ] seven\n",
+	);
+	await writeFile(join(change("no-tasks"), ".openspec.yaml"), "created: 2026-01-01T00:00:00Z\n");
+	await writeFile(join(change("no-tasks"), "proposal.md"), "# Proposal\n\nNo tasks.\n");
+	return at;
+}
+
 /** Removes the folder at `at`. */
 export async function removeFolder(at: string): Promise<void> {
 	await rm(at, { recursive: true, force: true });

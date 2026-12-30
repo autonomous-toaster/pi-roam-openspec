@@ -16,7 +16,7 @@ import { OpenSpecView } from "../contract.ts";
 import { OPEN_SPEC_START, type OpenSpecPoint } from "../route.ts";
 import { OpenSpecPaneView, OpenSpecScreen, PromptInserter } from "../web.tsx";
 import { PendingPrompts, SelectedChange } from "../web-plugin.ts";
-import { makeEmpty, makeNoChanges, makeTree, removeFolder, tasksText } from "./openspec-setup.node.ts";
+import { makeEmpty, makeNoChanges, makeProgress, makeTree, removeFolder, tasksText } from "./openspec-setup.node.ts";
 
 /** A route harness: keeps the point in state and hands the view a ViewRoute of it. */
 function Harness({
@@ -152,6 +152,55 @@ it("an editor ticks a task, it is written to tasks.md and stays ticked", async (
 		);
 		// The tick is written back to tasks.md on This device.
 		assert.match(await tasksText(at, "add-auth"), /- \[x\] one/);
+	} finally {
+		await removeFolder(at);
+	}
+});
+
+it("a change's progress is a bar and a figure, in the main panel's list, the change panel's header and the tasks tab", async () => {
+	const at = await makeProgress();
+	try {
+		const page = await componentPage({ as: "editor" });
+		const project = await projectWith(page, at);
+		page.render(<Harness workspace={project as never} start={OPEN_SPEC_START} />);
+		// The main panel's list: each row shows the bar (named by progressLabel) and the figure 3/7.
+		await page.screen.findByRole("button", { name: "work" });
+		await page.screen.findByLabelText("3 of 7 tasks done");
+		assert.equal(
+			document.querySelector('[data-openspec-change-row="work"] [data-openspec-progress-figure]')?.textContent,
+			"3/7",
+		);
+		// A change with no tasks (no tasks.md): no bar and no figure.
+		assert.equal(
+			document.querySelector('[data-openspec-change-row="no-tasks"] [data-openspec-change-progress]'),
+			null,
+		);
+		assert.equal(
+			document.querySelector('[data-openspec-change-row="no-tasks"] [data-openspec-progress-figure]'),
+			null,
+		);
+		// Open the change: the change panel's header shows the bar and 3/7.
+		await page.user.click(await page.screen.findByRole("button", { name: "work" }));
+		await page.screen.findByText("Work.");
+		assert.equal(
+			document.querySelector("[data-openspec-header] [data-openspec-progress-figure]")?.textContent,
+			"3/7",
+		);
+		// The tasks tab: the bar and 3/7 at its top, and ticking a task there moves the figure to 4/7.
+		await page.user.click(document.querySelector('[data-openspec-tab="tasks"]') as HTMLElement);
+		await page.screen.findByText("four");
+		assert.equal(document.querySelector("[data-openspec-tasks] [data-openspec-progress-figure]")?.textContent, "3/7");
+		await page.user.click(await page.screen.findByRole("checkbox", { name: /four/ }));
+		await waitFor(() =>
+			assert.equal(
+				document.querySelector("[data-openspec-tasks] [data-openspec-progress-figure]")?.textContent,
+				"4/7",
+			),
+		);
+		assert.equal(
+			document.querySelector("[data-openspec-header] [data-openspec-progress-figure]")?.textContent,
+			"4/7",
+		);
 	} finally {
 		await removeFolder(at);
 	}

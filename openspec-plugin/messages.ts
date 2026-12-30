@@ -14,6 +14,7 @@ export const messages = openspecPlugin.messages({
 		artifactsLabel: "Artifact",
 		back: "All changes",
 		progressLabel: (done: number, total: number) => `${done} of ${total} tasks done`,
+		progressFigure: (done: number, total: number) => `${done}/${total}`,
 		actions: "OpenSpec actions",
 		noTreeTitle: "No OpenSpec tree here",
 		noTree: "This project's folder has no openspec/ directory:",

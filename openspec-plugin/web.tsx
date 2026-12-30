@@ -369,6 +369,30 @@ function Tree({
 	}
 }
 
+/** A change's task progress: a readable bar (a `Meter`) and the figure `done/total` beside it, so the bar and the number
+ *  say the same thing. The accessible name reads the progress (`N of M tasks done`). No bar, no figure when there are
+ *  no tasks (`total` 0). Used in the main panel's list, the change panel's header and the tasks tab. */
+function ChangeProgress({ change }: { readonly change: ChangeRead }) {
+	const { t } = useMessages(messages);
+	const { done, total } = change.tasks;
+	if (total === 0) return null;
+	return (
+		<Stack direction="row" gap="xSmall" align="center" data-openspec-progress="">
+			<Meter.Root
+				aria-label={t("progressLabel", done, total)}
+				data-openspec-change-progress=""
+				render={<span />}
+				value={(done / total) * 100}
+			>
+				<Meter.Track className={styles.meterTrack} render={<span />}>
+					<Meter.Indicator render={<span />} />
+				</Meter.Track>
+			</Meter.Root>
+			<Text data-openspec-progress-figure="">{t("progressFigure", done, total)}</Text>
+		</Stack>
+	);
+}
+
 /** A change's header: Back, the name, a status chip, the tasks meter, and the `…` menu of CLI actions. */
 function ChangeHeader({
 	change,
@@ -424,18 +448,7 @@ function ChangeHeader({
 						<Chip.Label>{labelOf(status.kind)}</Chip.Label>
 					</Chip.Root>
 				)}
-				{change.tasks.total > 0 && (
-					<Meter.Root
-						aria-label={t("progressLabel", change.tasks.done, change.tasks.total)}
-						data-openspec-change-progress=""
-						render={<span />}
-						value={(change.tasks.done / change.tasks.total) * 100}
-					>
-						<Meter.Track className={styles.meterTrack} render={<span />}>
-							<Meter.Indicator render={<span />} />
-						</Meter.Track>
-					</Meter.Root>
-				)}
+				{change.tasks.total > 0 && <ChangeProgress change={change} />}
 				{canEdit && (
 					<Menu.Root>
 						<Menu.Trigger
@@ -661,18 +674,7 @@ function ChangeList({
 					>
 						{change.name}
 					</Button>
-					{change.tasks.total > 0 && (
-						<Meter.Root
-							aria-label={t("progressLabel", change.tasks.done, change.tasks.total)}
-							data-openspec-change-progress=""
-							render={<span />}
-							value={(change.tasks.done / change.tasks.total) * 100}
-						>
-							<Meter.Track className={styles.meterTrack} render={<span />}>
-								<Meter.Indicator render={<span />} />
-							</Meter.Track>
-						</Meter.Root>
-					)}
+					<ChangeProgress change={change} />
 					<ArtifactChips change={change} />
 				</Stack>
 			))}
@@ -823,6 +825,7 @@ function TasksTab({
 	const parsed = parseTasks(change.tasks.markdown);
 	return (
 		<Stack gap="small" data-openspec-tasks="" data-plannotator-anchor={`openspec:${change.name}:tasks`}>
+			<ChangeProgress change={change} />
 			{!canEdit && <Text data-openspec-read-only="">{t("readOnly")}</Text>}
 			{parsed.sections.map((section) => (
 				<Stack key={`${section.line}:${section.title}`} gap="xSmall" data-openspec-section={section.title}>

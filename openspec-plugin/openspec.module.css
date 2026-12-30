@@ -14,9 +14,9 @@
 
 .meterTrack {
 	display: inline-block;
-	width: 48px;
-	height: 4px;
-	border-radius: 2px;
+	width: 96px;
+	height: 6px;
+	border-radius: 3px;
 	overflow: hidden;
 	background: var(--elanor-color-border-subtle, #d0d0d0);
 	vertical-align: middle;
