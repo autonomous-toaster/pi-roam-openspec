@@ -754,13 +754,13 @@ function ArtifactPanel({
 	switch (point.tab) {
 		case "proposal":
 			return change.hasProposal ? (
-				<MarkdownPanel markdown={change.proposal} data="proposal" />
+				<MarkdownPanel change={change.name} data="proposal" markdown={change.proposal} />
 			) : (
 				<Text data-openspec-absent="proposal">{t("absent")}</Text>
 			);
 		case "design":
 			return change.hasDesign ? (
-				<MarkdownPanel markdown={change.design} data="design" />
+				<MarkdownPanel change={change.name} data="design" markdown={change.design} />
 			) : (
 				<Text data-openspec-absent="design">{t("absent")}</Text>
 			);
@@ -803,7 +803,7 @@ function SpecsTab({
 					))}
 				</Stack>
 			)}
-			<MarkdownPanel markdown={selected.markdown} data={`spec:${selected.capability}`} />
+			<MarkdownPanel change={change.name} data={`spec:${selected.capability}`} markdown={selected.markdown} />
 		</Stack>
 	);
 }
@@ -822,7 +822,7 @@ function TasksTab({
 	if (!change.tasks.present) return <Text data-openspec-absent="tasks">{t("absentTasks")}</Text>;
 	const parsed = parseTasks(change.tasks.markdown);
 	return (
-		<Stack gap="small" data-openspec-tasks="">
+		<Stack gap="small" data-openspec-tasks="" data-plannotator-anchor={`openspec:${change.name}:tasks`}>
 			{!canEdit && <Text data-openspec-read-only="">{t("readOnly")}</Text>}
 			{parsed.sections.map((section) => (
 				<Stack key={`${section.line}:${section.title}`} gap="xSmall" data-openspec-section={section.title}>
@@ -872,10 +872,23 @@ function TaskRow({
 	);
 }
 
-/** A Markdown artifact rendered the page's way. */
-function MarkdownPanel({ markdown, data }: { readonly markdown: string; readonly data: string }) {
+/** A Markdown artifact rendered the page's way. Its container is the artifact's annotation anchor
+ *  (`data-plannotator-anchor`): the change's name and the artifact, the same in the view and the pane. */
+function MarkdownPanel({
+	markdown,
+	change,
+	data,
+}: {
+	readonly markdown: string;
+	readonly change: string;
+	readonly data: string;
+}) {
 	return (
-		<div className={styles.markdown} data-openspec-artifact={data}>
+		<div
+			className={styles.markdown}
+			data-openspec-artifact={data}
+			data-plannotator-anchor={`openspec:${change}:${data}`}
+		>
 			<Markdown text={markdown} />
 		</div>
 	);

@@ -107,16 +107,30 @@ it("the view lists the project's changes with their progress, with nothing to co
 			document.querySelector('[data-openspec-change-row="fix-typo"] [data-openspec-artifact-chip="design"]') ===
 				null,
 		);
-		// Open add-auth: its proposal tab shows the Markdown.
+		// Open add-auth: its proposal tab shows the Markdown, in the artifact's annotation anchor.
 		await page.user.click(await page.screen.findByRole("button", { name: "add-auth" }));
 		await page.screen.findByText("Add auth.");
-		// The tasks tab: its tasks as checkboxes.
+		assert.ok(
+			document.querySelector(
+				'[data-openspec-artifact="proposal"][data-plannotator-anchor="openspec:add-auth:proposal"]',
+			) !== null,
+			"the proposal's anchor",
+		);
+		// The tasks tab: its tasks as checkboxes, in the tasks' anchor.
 		await page.user.click(document.querySelector('[data-openspec-tab="tasks"]') as HTMLElement);
 		await page.screen.findByText("one");
 		await page.screen.findByText("two");
-		// The specs tab: one spec per capability.
+		assert.ok(
+			document.querySelector('[data-openspec-tasks=""][data-plannotator-anchor="openspec:add-auth:tasks"]') !== null,
+			"the tasks' anchor",
+		);
+		// The specs tab: one spec per capability, in its capability's anchor.
 		await page.user.click(document.querySelector('[data-openspec-tab="specs"]') as HTMLElement);
 		await page.screen.findByText("ADDED Requirements");
+		assert.ok(
+			document.querySelector('[data-plannotator-anchor="openspec:add-auth:spec:auth"]') !== null,
+			"the spec's anchor names its capability",
+		);
 	} finally {
 		await removeFolder(at);
 	}
@@ -378,8 +392,14 @@ it("no prompt is put in the composer without a request", async () => {
 });
 
 /** A route harness for the pane: the point is state (what a real host keeps in the address). */
-function PaneHarness({ session }: { readonly session: string }) {
-	const [point, setPoint] = useState<OpenSpecPoint>(OPEN_SPEC_START);
+function PaneHarness({
+	session,
+	start = OPEN_SPEC_START,
+}: {
+	readonly session: string;
+	readonly start?: OpenSpecPoint;
+}) {
+	const [point, setPoint] = useState<OpenSpecPoint>(start);
 	const route = {
 		value: point,
 		inner: [],
@@ -434,6 +454,42 @@ it("the pane's … menu carries Apply and Sync specs (the same place as Validate
 		);
 		// No chip row above the composer: the menu is the one place.
 		assert.ok(document.querySelector("[data-openspec-apply-sync]") === null, "no extra buttons");
+	} finally {
+		await removeFolder(at);
+	}
+});
+
+it("the pane and the view name the same artifact place (the same data-plannotator-anchor)", async () => {
+	const at = await makeTree();
+	try {
+		const page = await componentPage({ as: "editor" });
+		const project = await projectWith(page, at);
+		const session = await sessionIn(page, project);
+		// The pane, at the change's proposal tab.
+		page.render(
+			<PaneHarness
+				session={session as never}
+				start={{ change: "add-auth", tab: "proposal", capability: undefined }}
+			/>,
+		);
+		await page.screen.findByText("Add auth.");
+		const inPane = document
+			.querySelector('[data-openspec-artifact="proposal"]')
+			?.getAttribute("data-plannotator-anchor");
+		assert.equal(inPane, "openspec:add-auth:proposal");
+		// The view, at the same change and tab: the same anchor (one place).
+		page.render(
+			<Harness
+				workspace={project as never}
+				start={{ change: "add-auth", tab: "proposal", capability: undefined }}
+			/>,
+		);
+		await waitFor(() =>
+			assert.equal(
+				document.querySelector('[data-openspec-artifact="proposal"]')?.getAttribute("data-plannotator-anchor"),
+				inPane,
+			),
+		);
 	} finally {
 		await removeFolder(at);
 	}

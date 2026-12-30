@@ -15,6 +15,9 @@ its specs.
   in a session, also Apply and Sync specs, which put a short prompt in the composer for the session's agent
   (`openspec-apply-change` / `openspec-sync-specs`).
 - **Live**: the folder is watched; a change on disk shows without a reload. The tree is never copied into Pi.
+- **Annotations**: each artifact's container carries `data-plannotator-anchor="openspec:<change>:<artifact>"` (`proposal`,
+  `design`, `spec:<capability>`, `tasks`), the same in the view and the pane, so the Plannotator plugin treats an
+  artifact as one annotation place wherever it is shown.
 
 Needs the OpenSpec CLI (`openspec`) on This device for Validate and Archive…; without it the tree still works.
 This device only for now.
