@@ -27,6 +27,13 @@ export async function makeEmpty(): Promise<string> {
 	return mkdtemp(join(tmpdir(), "openspec-view-empty-"));
 }
 
+/** Makes a folder with an openspec tree and no active change (an empty `openspec/changes/archive/`); answers its path. */
+export async function makeNoChanges(): Promise<string> {
+	const at = await mkdtemp(join(tmpdir(), "openspec-view-none-"));
+	await mkdir(join(at, "openspec", "changes", "archive"), { recursive: true });
+	return at;
+}
+
 /** Removes the folder at `at`. */
 export async function removeFolder(at: string): Promise<void> {
 	await rm(at, { recursive: true, force: true });

@@ -23,6 +23,7 @@ import {
 	DescriptionIcon,
 	ErrorIcon,
 	ErrorLine,
+	FolderOpenIcon,
 	MoreHorizIcon,
 	type PlainAccess,
 	TaskAltIcon,
@@ -43,7 +44,7 @@ import {
 	type SidePartProps,
 	sidePart,
 } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useEffect, useId, useMemo, useState } from "react";
+import { type ComponentType, type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import {
 	type ChangeRead,
 	type CommandAnswer,
@@ -85,6 +86,37 @@ export default defineFacet((_host, self) => {
 	self.contribute(Translations, messages.translations);
 });
 
+/** One state that reads nothing: a centred empty state with a muted icon at the large icon size, a title, a
+ *  description and an action where one applies (as the terminals' empty pane). */
+function EmptyPane({
+	icon: Icon,
+	title,
+	description,
+	action,
+	data,
+}: {
+	readonly icon: ComponentType;
+	readonly title: string;
+	readonly description: string;
+	readonly action?: ReactNode;
+	readonly data: string;
+}) {
+	return (
+		<EmptyState.Root className={styles.emptyState} data-openspec-state={data}>
+			<EmptyState.Illustration className={styles.emptyIcon}>
+				<Icon aria-hidden />
+			</EmptyState.Illustration>
+			<EmptyState.Body>
+				<EmptyState.Copy>
+					<EmptyState.Title level={3}>{title}</EmptyState.Title>
+					<EmptyState.Description>{description}</EmptyState.Description>
+				</EmptyState.Copy>
+				{action !== undefined && <EmptyState.Actions>{action}</EmptyState.Actions>}
+			</EmptyState.Body>
+		</EmptyState.Root>
+	);
+}
+
 /** The OpenSpec pane in a session: the tree of the session's coding project, or a line saying why not. Its piece is the
  *  change and tab shown (`OpenSpecRoute`), so the selection is the address's. */
 export function OpenSpecPaneView({ session, route }: SidePartProps<OpenSpecPoint>) {
@@ -98,10 +130,27 @@ export function OpenSpecPaneView({ session, route }: SidePartProps<OpenSpecPoint
 	const here = useWorkspace(session, ["info"]);
 	if (here.kind === "loading") return <Text data-openspec-loading="">{t("loading")}</Text>;
 	if (here.kind === "failed") return <ErrorLine text={here.error} />;
-	if (here.kind === "unavailable") return <Text data-openspec-unavailable="">{here.why ?? t("noPermission")}</Text>;
+	if (here.kind === "unavailable")
+		return (
+			<EmptyPane
+				data="denied"
+				description={here.why ?? t("noPermission")}
+				icon={ErrorIcon}
+				title={t("noPermissionTitle")}
+			/>
+		);
 	// A session's workspace is itself; its project is its parent.
 	const parent = here.held.data.info.parent;
-	if (parent === null) return <Text data-openspec-not-project="">{t("forSessions")}</Text>;
+	if (parent === null) {
+		return (
+			<EmptyPane
+				data="not-project"
+				description={t("forSessions")}
+				icon={DescriptionIcon}
+				title={t("forSessionsTitle")}
+			/>
+		);
+	}
 	return <ParentScreen parent={parent} route={route} />;
 }
 
@@ -114,9 +163,24 @@ function ParentScreen({ parent, route }: { readonly parent: WorkspaceId; readonl
 	const held = useWorkspace(parent, ["info"]);
 	if (held.kind === "loading") return <Text data-openspec-loading="">{t("loading")}</Text>;
 	if (held.kind === "failed") return <ErrorLine text={held.error} />;
-	if (held.kind === "unavailable") return <Text data-openspec-unavailable="">{held.why ?? t("noPermission")}</Text>;
+	if (held.kind === "unavailable")
+		return (
+			<EmptyPane
+				data="denied"
+				description={held.why ?? t("noPermission")}
+				icon={ErrorIcon}
+				title={t("noPermissionTitle")}
+			/>
+		);
 	if (held.held.data.info.kind !== PROJECT_KIND) {
-		return <Text data-openspec-not-project="">{t("forSessions")}</Text>;
+		return (
+			<EmptyPane
+				data="not-project"
+				description={t("forSessions")}
+				icon={DescriptionIcon}
+				title={t("forSessionsTitle")}
+			/>
+		);
 	}
 	return (
 		<Stack gap="small" data-openspec-pane={parent}>
@@ -132,10 +196,25 @@ export function OpenSpecScreen({ workspace, route }: WorkspaceViewProps<readonly
 	const held = useWorkspace(workspace, ["info"]);
 	if (held.kind === "loading") return <Text data-openspec-loading="">{t("loading")}</Text>;
 	if (held.kind === "failed") return <ErrorLine text={held.error} />;
-	if (held.kind === "unavailable") return <Text data-openspec-unavailable="">{held.why ?? t("noPermission")}</Text>;
+	if (held.kind === "unavailable")
+		return (
+			<EmptyPane
+				data="denied"
+				description={held.why ?? t("noPermission")}
+				icon={ErrorIcon}
+				title={t("noPermissionTitle")}
+			/>
+		);
 	// An all-workspace view: only a coding project shows the OpenSpec view.
 	if (held.held.data.info.kind !== PROJECT_KIND) {
-		return <Text data-openspec-not-project="">{t("forProjects")}</Text>;
+		return (
+			<EmptyPane
+				data="not-project"
+				description={t("forProjects")}
+				icon={DescriptionIcon}
+				title={t("forProjectsTitle")}
+			/>
+		);
 	}
 	return <ProjectScreen workspace={workspace} route={route} />;
 }
@@ -158,7 +237,9 @@ function ProjectScreen({
 	if (nearest.kind === "failed") return <ErrorLine text={nearest.error} />;
 	const choice = nearest.defaults?.location ?? null;
 	if (choice === null || choice.kind !== "folder") {
-		return <Text data-openspec-no-folder="">{t("noFolder")}</Text>;
+		return (
+			<EmptyPane data="no-folder" description={t("noFolder")} icon={FolderOpenIcon} title={t("noFolderTitle")} />
+		);
 	}
 	return <TreeScreen workspace={workspace} folder={choice.location.folder} route={route} onPrompt={onPrompt} />;
 }
@@ -221,34 +302,18 @@ function Tree({
 	}, [shown]);
 	if (tree.kind === "denied") {
 		return (
-			<EmptyState.Root data-openspec-tree="denied">
-				<EmptyState.Illustration>
-					<ErrorIcon />
-				</EmptyState.Illustration>
-				<EmptyState.Body>
-					<EmptyState.Copy>
-						<EmptyState.Title level={3}>{t("noPermission")}</EmptyState.Title>
-					</EmptyState.Copy>
-				</EmptyState.Body>
-			</EmptyState.Root>
+			<EmptyPane data="denied" description={t("noPermission")} icon={ErrorIcon} title={t("noPermissionTitle")} />
 		);
 	}
 	if (tree.kind === "noTree") {
 		return (
-			<EmptyState.Root data-openspec-tree="noTree">
-				<EmptyState.Illustration>
-					<DescriptionIcon />
-				</EmptyState.Illustration>
-				<EmptyState.Body>
-					<EmptyState.Copy>
-						<EmptyState.Title level={3}>{t("noTree")}</EmptyState.Title>
-						<EmptyState.Description>{folder}</EmptyState.Description>
-					</EmptyState.Copy>
-					<EmptyState.Actions>
-						<RetryButton calls={calls} />
-					</EmptyState.Actions>
-				</EmptyState.Body>
-			</EmptyState.Root>
+			<EmptyPane
+				action={<RetryButton calls={calls} />}
+				data="no-tree"
+				description={`${t("noTree")} ${folder}`}
+				icon={DescriptionIcon}
+				title={t("noTreeTitle")}
+			/>
 		);
 	}
 	const selected =
@@ -582,16 +647,7 @@ function ChangeList({
 	const { t } = useMessages(messages);
 	if (changes.length === 0) {
 		return (
-			<EmptyState.Root data-openspec-changes="none">
-				<EmptyState.Illustration>
-					<TaskAltIcon />
-				</EmptyState.Illustration>
-				<EmptyState.Body>
-					<EmptyState.Copy>
-						<EmptyState.Title level={3}>{t("noChanges")}</EmptyState.Title>
-					</EmptyState.Copy>
-				</EmptyState.Body>
-			</EmptyState.Root>
+			<EmptyPane data="no-changes" description={t("noChanges")} icon={TaskAltIcon} title={t("noChangesTitle")} />
 		);
 	}
 	return (

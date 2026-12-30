@@ -21,3 +21,21 @@
 	background: var(--elanor-color-border-subtle, #d0d0d0);
 	vertical-align: middle;
 }
+
+/* The pane's empty state: centred, small block padding, a muted icon at the large icon size (as the terminals' empty
+   pane), not the EmptyState's default large top padding. */
+.emptyState {
+	margin: auto;
+	gap: var(--semantic-dimension-space-gap-medium, 8px);
+	padding-block: var(--semantic-dimension-space-padding-small, 8px);
+	text-align: center;
+}
+
+.emptyIcon {
+	color: var(--semantic-color-icon-secondary, #8a8a8a);
+}
+
+.emptyIcon svg {
+	inline-size: var(--semantic-dimension-size-large, 48px);
+	block-size: var(--semantic-dimension-size-large, 48px);
+}

@@ -16,7 +16,7 @@ import { OpenSpecView } from "../contract.ts";
 import { OPEN_SPEC_START, type OpenSpecPoint } from "../route.ts";
 import { OpenSpecPaneView, OpenSpecScreen, PromptInserter } from "../web.tsx";
 import { PendingPrompts, SelectedChange } from "../web-plugin.ts";
-import { makeEmpty, makeTree, removeFolder, tasksText } from "./openspec-setup.node.ts";
+import { makeEmpty, makeNoChanges, makeTree, removeFolder, tasksText } from "./openspec-setup.node.ts";
 
 /** A route harness: keeps the point in state and hands the view a ViewRoute of it. */
 function Harness({
@@ -168,7 +168,22 @@ it("says a folder without an openspec tree has none", async () => {
 		const page = await componentPage({ as: "editor" });
 		const project = await projectWith(page, at);
 		page.render(<Harness workspace={project as never} start={OPEN_SPEC_START} />);
-		await page.screen.findByText(/no OpenSpec tree/i);
+		await page.screen.findByText(/No OpenSpec tree here/i);
+		await page.screen.findByText(/has no openspec\/ directory/i);
+	} finally {
+		await removeFolder(at);
+	}
+});
+
+it("no active changes shows the empty state with the archived hint", async () => {
+	const at = await makeNoChanges();
+	try {
+		const page = await componentPage({ as: "editor" });
+		const project = await projectWith(page, at);
+		page.render(<Harness workspace={project as never} start={OPEN_SPEC_START} />);
+		await page.screen.findByText("No active changes");
+		await page.screen.findByText(/archived ones are in openspec\/changes\/archive\//i);
+		assert.ok(document.querySelector('[data-openspec-state="no-changes"]') !== null, "the one empty state");
 	} finally {
 		await removeFolder(at);
 	}
@@ -177,7 +192,8 @@ it("says a folder without an openspec tree has none", async () => {
 it("says the view is for coding projects on a workspace that is no project", async () => {
 	const page = await componentPage({ as: "editor" });
 	page.render(<Harness workspace={page.team as never} start={OPEN_SPEC_START} />);
-	await page.screen.findByText(/for coding projects/i);
+	await page.screen.findByText(/OpenSpec is for coding projects/i);
+	await page.screen.findByText(/open it on a coding project/i);
 });
 
 it("the pane in a session shows the tree of the session's coding project, named", async () => {
@@ -200,7 +216,8 @@ it("the pane says it is for sessions in a coding project when the session's pare
 	// A session in Team (a Place, not a coding project).
 	const session = await sessionIn(page, page.team);
 	page.render(<OpenSpecPaneView session={session as never} conversation={"c" as never} route={PANE_ROUTE} />);
-	await page.screen.findByText(/for sessions in a coding project/i);
+	await page.screen.findByText(/OpenSpec is for coding projects/i);
+	await page.screen.findByText(/open a session in a coding project/i);
 });
 
 it("Validate says the change is valid", async () => {
